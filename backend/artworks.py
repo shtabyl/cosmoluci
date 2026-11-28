@@ -707,6 +707,7 @@ def get_featured_artworks():
     p.is_copy,
     p.is_featured,
     p.is_published,
+    p.featured_order,
 
     m.name AS medium,
     s.name AS surface,
@@ -735,10 +736,14 @@ def get_featured_artworks():
     LEFT JOIN genres g
         ON g.id = pg.genre_id
 
-    LEFT JOIN painting_images pi
-        ON pi.painting_id = p.id
-
-    WHERE p.is_published = TRUE AND pi.is_main = TRUE AND p.is_featured = TRUE
+    WHERE p.is_published = TRUE
+        AND p.is_featured = TRUE
+        AND EXISTS (
+            SELECT 1
+            FROM painting_images pi
+            WHERE pi.painting_id = p.id
+                AND pi.is_main = TRUE
+        )
 
     GROUP BY
         p.id,
@@ -752,11 +757,11 @@ def get_featured_artworks():
         p.is_published,
         m.name,
         s.name,
-        st.name
+        st.name,
+        p.featured_order
 
     ORDER BY
-        p.creation_year DESC,
-        p.id DESC;
+        p.featured_order ASC;
     """
 
     with get_connection() as conn:
@@ -775,10 +780,11 @@ def get_featured_artworks():
             "is_copy": row[6],
             "is_featured": row[7],
             "is_published": row[8],
-            "medium": row[9],
-            "surface": row[10],
-            "status": row[11],
-            "genres": row[12],
+            "featured_order": row[9],
+            "medium": row[10],
+            "surface": row[11],
+            "status": row[12],
+            "genres": row[13],
             "images": get_artwork_images(row[0])
         }
         for row in rows
