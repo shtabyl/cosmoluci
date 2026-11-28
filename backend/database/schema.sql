@@ -93,3 +93,18 @@ CREATE TABLE admin_sessions (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     expires_at TIMESTAMP NOT NULL
 );
+
+ALTER TABLE paintings
+ADD COLUMN featured_order INTEGER;
+
+ALTER TABLE paintings
+ADD CONSTRAINT paintings_featured_order_positive
+CHECK (
+    featured_order IS NULL
+    OR featured_order > 0
+);
+
+CREATE UNIQUE INDEX paintings_featured_order_unique
+ON paintings (featured_order)
+WHERE is_featured = TRUE;
+

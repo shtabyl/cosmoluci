@@ -58,3 +58,16 @@ VALUES
     ('Аргентина', 'Частная коллекция'),
     ('Швейцария', 'Частная коллекция');
 
+WITH ordered AS (
+    SELECT
+        id,
+        ROW_NUMBER() OVER (
+            ORDER BY creation_year DESC NULLS LAST, id DESC
+        ) AS position
+    FROM paintings
+    WHERE is_featured = TRUE
+)
+UPDATE paintings p
+SET featured_order = ordered.position
+FROM ordered
+WHERE p.id = ordered.id;
