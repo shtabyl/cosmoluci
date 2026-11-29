@@ -761,7 +761,8 @@ def get_featured_artworks():
         p.featured_order
 
     ORDER BY
-        p.featured_order ASC;
+        p.featured_order ASC NULLS LAST,
+        p.id ASC;
     """
 
     with get_connection() as conn:
@@ -789,3 +790,131 @@ def get_featured_artworks():
         }
         for row in rows
     ]
+
+
+def save_featured_artwork_order(artwork_ids: list[int]) -> None:
+    """
+    Сохраняет порядок видимых избранных картин.
+    Избранные картины, которые пока не опубликованы
+    или не имеют главного изображения, остаются в конце списка.
+    """
+
+    if len(artwork_ids) != len(set(artwork_ids)):
+        raise HTTPException(
+            status_code=400,
+            detail="Duplicate artwork IDs"
+        )
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+
+            # Не допускаем одновременного изменения порядка
+            # несколькими запросами.
+            cur.execute(
+                "SELECT pg_advisory_xact_lock(%s);",
+                (726381945,)
+            )
+
+            # Блокируем все избранные картины на время операции.
+            cur.execute(
+                """
+                SELECT id
+                FROM paintings
+                WHERE is_featured = TRUE
+                ORDER BY id
+                FOR UPDATE;
+                """
+            )
+
+            # Получаем список, который сейчас виден на сайте.
+            cur.execute(
+                """
+                SELECT p.id
+                FROM paintings p
+                WHERE p.is_featured = TRUE
+                    AND p.is_published = TRUE
+                    AND EXISTS (
+                        SELECT 1
+                        FROM painting_images pi
+                        WHERE pi.painting_id = p.id
+                            AND pi.is_main = TRUE
+                    )
+                ORDER BY
+                    p.featured_order ASC NULLS LAST,
+                    p.id ASC;
+                """
+            )
+
+            current_visible_ids = [
+                row[0] for row in cur.fetchall()
+            ]
+
+            # Проверяем, что клиент передал именно полный
+            # актуальный список видимых картин.
+            if (
+                len(artwork_ids) != len(current_visible_ids)
+                or set(artwork_ids) != set(current_visible_ids)
+            ):
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        "Featured artworks have changed. "
+                        "Reload the list and try again."
+                    )
+                )
+
+            # Получаем избранные картины, которые пока
+            # не входят в публичный список.
+            cur.execute(
+                """
+                SELECT p.id
+                FROM paintings p
+                WHERE p.is_featured = TRUE
+                    AND NOT (
+                        p.is_published = TRUE
+                        AND EXISTS (
+                            SELECT 1
+                            FROM painting_images pi
+                            WHERE pi.painting_id = p.id
+                                AND pi.is_main = TRUE
+                        )
+                    )
+                ORDER BY
+                    p.featured_order ASC NULLS LAST,
+                    p.id ASC;
+                """
+            )
+
+            hidden_ids = [
+                row[0] for row in cur.fetchall()
+            ]
+
+            # Сначала освобождаем все значения.
+            # Это важно при наличии уникального индекса
+            # на featured_order для избранных картин.
+            cur.execute(
+                """
+                UPDATE paintings
+                SET featured_order = NULL
+                WHERE is_featured = TRUE;
+                """
+            )
+
+            # Сначала сохраняем порядок видимых картин.
+            ordered_ids = artwork_ids + hidden_ids
+
+            cur.executemany(
+                """
+                UPDATE paintings
+                SET featured_order = %s
+                WHERE id = %s
+                    AND is_featured = TRUE;
+                """,
+                [
+                    (position, artwork_id)
+                    for position, artwork_id
+                    in enumerate(ordered_ids, start=1)
+                ]
+            )
+
+        conn.commit()
