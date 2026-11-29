@@ -9,6 +9,8 @@ from images import get_artwork_images
 from pathlib import Path
 
 STORAGE_PATH = Path("../storage/artworks")
+FEATURED_ORDER_LOCK_ID = 726381945
+
 
 def get_artwork(artwork_id: int):
     query = """
@@ -918,3 +920,80 @@ def save_featured_artwork_order(artwork_ids: list[int]) -> None:
             )
 
         conn.commit()
+
+
+def lock_featured_order(cur):
+    """
+    Сериализует операции изменения порядка избранных картин.
+    """
+
+    cur.execute(
+        "SELECT pg_advisory_xact_lock(%s);",
+        (FEATURED_ORDER_LOCK_ID,)
+    )
+
+    cur.execute(
+        """
+        SELECT id
+        FROM paintings
+        WHERE is_featured = TRUE
+        ORDER BY id
+        FOR UPDATE;
+        """
+    )
+
+
+def reindex_featured_order(cur, append_id=None):
+    """
+    Перенумеровывает все избранные картины с 1.
+
+    Если append_id передан, соответствующая картина
+    помещается в конец списка.
+    """
+
+    cur.execute(
+        """
+        SELECT id
+        FROM paintings
+        WHERE is_featured = TRUE
+        ORDER BY
+            featured_order ASC NULLS LAST,
+            id ASC;
+        """
+    )
+
+    artwork_ids = [
+        row[0] for row in cur.fetchall()
+    ]
+
+    if append_id is not None:
+        artwork_ids = [
+            artwork_id
+            for artwork_id in artwork_ids
+            if artwork_id != append_id
+        ]
+
+        artwork_ids.append(append_id)
+
+    # Освобождаем уникальные значения перед перенумерацией.
+    cur.execute(
+        """
+        UPDATE paintings
+        SET featured_order = NULL
+        WHERE is_featured = TRUE;
+        """
+    )
+
+    if artwork_ids:
+        cur.executemany(
+            """
+            UPDATE paintings
+            SET featured_order = %s
+            WHERE id = %s;
+            """,
+            [
+                (position, artwork_id)
+                for position, artwork_id
+                in enumerate(artwork_ids, start=1)
+            ]
+        )
