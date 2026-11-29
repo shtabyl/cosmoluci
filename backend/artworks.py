@@ -344,6 +344,28 @@ def update_artwork_full(artwork_id: int, data):
 
     with get_connection() as conn:
         with conn.cursor() as cur:
+
+            # Блокируем операции изменения порядка.
+            lock_featured_order(cur)
+
+            # Запоминаем прежнее состояние картины.
+            cur.execute(
+                """
+                SELECT is_featured
+                FROM paintings
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (artwork_id,)
+            )
+
+            old_row = cur.fetchone()
+
+            if old_row is None:
+                return None
+
+            old_is_featured = old_row[0]
+
             cur.execute(
                 query_painting,
                 (
@@ -371,6 +393,16 @@ def update_artwork_full(artwork_id: int, data):
 
             if not result:
                 return None
+
+            if old_is_featured != data.is_featured:
+                reindex_featured_order(
+                    cur,
+                    append_id=(
+                        artwork_id
+                        if data.is_featured
+                        else None
+                    )
+                )
 
             # Шаг 2: Удаляем старые привязки жанров
             cur.execute(query_delete_genres, (artwork_id,))
