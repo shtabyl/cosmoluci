@@ -157,3 +157,8 @@ class ArtworkPublicationUpdate(BaseModel):
 class AdminLogin(BaseModel):
     username: str
     password: str
+
+class FeaturedOrderUpdate(BaseModel):
+    artwork_ids: List[int] = Field(
+        description="ID картин в новом порядке"
+    )
