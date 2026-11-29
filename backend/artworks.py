@@ -250,12 +250,14 @@ def create_artwork(data):
             catalog_number,
             is_copy,
             is_featured,
+            featured_order,
             is_published
         )
         VALUES (
             %s, %s, %s, %s, %s, 
             %s, %s, %s, %s, %s, 
-            %s, %s, %s, %s, %s, FALSE)
+            %s, %s, %s, %s, %s,
+            %s, FALSE)
         RETURNING id;
     """
 
@@ -267,7 +269,11 @@ def create_artwork(data):
     with get_connection() as conn:
         with conn.cursor() as cur:
 
+            if data.is_featured:
+                lock_featured_order(cur)
+            
             slug = generate_unique_slug(data.title, cur)
+
             cur.execute(query_painting, (
                 data.title,
                 slug,
@@ -283,9 +289,17 @@ def create_artwork(data):
                 data.currency,
                 data.catalog_number,
                 data.is_copy,
-                data.is_featured
+                data.is_featured,
+                None
             ))
+
             artwork_id = cur.fetchone()[0]
+
+            if data.is_featured:
+                reindex_featured_order(
+                    cur,
+                    append_id=artwork_id
+                )
 
             if hasattr(data, 'genre_ids') and data.genre_ids:
                 genre_data = [(artwork_id, genre_id) for genre_id in data.genre_ids]
