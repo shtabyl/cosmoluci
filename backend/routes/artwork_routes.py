@@ -1,8 +1,8 @@
 from fastapi import APIRouter, HTTPException, File, UploadFile, Form, Depends
-from artworks import get_admin_artwork, get_admin_artworks, get_artworks, get_artwork, create_artwork, update_artwork_full, get_reference_data, update_artwork_fields, set_artwork_publication, can_publish_artwork, get_featured_artworks
+from artworks import get_admin_artwork, get_admin_artworks, get_artworks, get_artwork, create_artwork, update_artwork_full, get_reference_data, update_artwork_fields, set_artwork_publication, can_publish_artwork, get_featured_artworks, save_featured_artwork_order
 from database import get_connection
 from images import validate_image, save_artwork_image, generate_webp_variants, save_image_metadata, get_image_for_delete, delete_image_files, update_image, cleanup_image_directories, delete_image_record
-from routes.schemes import ArtworkCreate, ArtworkUpdateFull, ArtworkUpdate, ArtworkPublicationUpdate, ImageUpdate
+from routes.schemes import ArtworkCreate, ArtworkUpdateFull, ArtworkUpdate, ArtworkPublicationUpdate, ImageUpdate, FeaturedOrderUpdate
 from psycopg.errors import ForeignKeyViolation
 from routes.auth_routes import get_current_admin, require_csrf
 
@@ -325,3 +325,26 @@ def update_artwork_publication(
 @router.get("/artworks/main/featured")
 def list_featured_artworks():
     return get_featured_artworks()
+
+
+@router.get(
+    "/admin/featured-artworks",
+    dependencies=[Depends(get_current_admin)]
+)
+def get_admin_featured_artworks():
+    return get_featured_artworks()
+
+
+@router.put(
+    "/admin/featured-artworks",
+    dependencies=[Depends(require_csrf)]
+)
+def update_admin_featured_artworks_order(
+    data: FeaturedOrderUpdate
+):
+    save_featured_artwork_order(data.artwork_ids)
+
+    return {
+        "success": True,
+        "count": len(data.artwork_ids)
+    }
