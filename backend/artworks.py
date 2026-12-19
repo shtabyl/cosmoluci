@@ -395,6 +395,15 @@ def update_artwork_full(artwork_id: int, data):
                 return None
 
             if old_is_featured != data.is_featured:
+                cur.execute(
+                """
+                UPDATE paintings
+                SET featured_order = NULL
+                WHERE id = %s;
+                """,
+                (artwork_id,)
+                )
+                
                 reindex_featured_order(
                     cur,
                     append_id=(
@@ -628,6 +637,45 @@ def update_artwork_fields(artwork_id: int, data: dict) -> Optional[dict]:
     with get_connection() as conn:
             with conn.cursor() as cur:
 
+                featured_changed = False
+                old_is_featured = None
+
+                if "is_featured" in update_data:
+
+                    lock_featured_order(cur)
+
+                    cur.execute(
+                        """
+                        SELECT is_featured
+                        FROM paintings
+                        WHERE id = %s
+                        FOR UPDATE;
+                        """,
+                        (artwork_id,)
+                    )
+
+                    featured_row = cur.fetchone()
+
+                    if featured_row is None:
+                        return None
+
+                    old_is_featured = featured_row[0]
+
+                    featured_changed = (
+                        old_is_featured != update_data["is_featured"]
+                    )
+
+                # Сбрасываем старую позицию до изменения is_featured.
+                if featured_changed:
+                    cur.execute(
+                        """
+                        UPDATE paintings
+                        SET featured_order = NULL
+                        WHERE id = %s;
+                        """,
+                        (artwork_id,)
+                    )
+
                 # 1. Проверяем, существует ли картина
                 cur.execute(
                     """
@@ -660,6 +708,16 @@ def update_artwork_fields(artwork_id: int, data: dict) -> Optional[dict]:
                     """
 
                     cur.execute(query, values)
+
+                if featured_changed:
+                    reindex_featured_order(
+                        cur,
+                        append_id=(
+                            artwork_id
+                            if update_data["is_featured"]
+                            else None
+                        )
+                    )
 
                 # 3. Обновляем жанры, только если genres передан
                 if genres_provided:
