@@ -32,6 +32,7 @@ app.add_middleware(
         "GET",
         "POST",
         "PATCH",
+        "PUT",
         "DELETE",
         "OPTIONS",
     ],
