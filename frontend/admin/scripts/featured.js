@@ -46,7 +46,7 @@ function moveArtwork(fromIndex, toIndex) {
     currentIds.splice(toIndex, 0, id);
 
     renderList();
-    message.textContent = "Есть несохраненные изменения.";
+    message.textContent = "There are unsaved changes.";
 }
 
 
@@ -61,10 +61,19 @@ function renderList() {
         item.draggable = !saving;
         item.dataset.id = String(id);
 
+        const imageWrapper = document.createElement('div');
+        imageWrapper.className = 'admin-artwork__image row-item';
+
+        const img = document.createElement('img');
+        img.src = artwork.thumbnail;
+        img.className = 'admin-row__image';
+
+        imageWrapper.append(img);
+
         const handle = document.createElement("span");
         handle.className = "featured-item__handle";
         handle.textContent = "⠿";
-        handle.title = "Перетащить";
+        handle.title = "Drag";
 
         const position = document.createElement("span");
         position.className = "featured-item__position";
@@ -81,7 +90,7 @@ function renderList() {
         up.type = "button";
         up.textContent = "↑";
         up.classList.add("button", "button-drag");
-        up.title = "Переместить вверх";
+        up.title = "Move up";
         up.disabled = saving || index === 0;
         up.addEventListener("click", () => {
             moveArtwork(index, index - 1);
@@ -91,14 +100,14 @@ function renderList() {
         down.type = "button";
         down.textContent = "↓";
         down.classList.add("button", "button-drag");
-        down.title = "Переместить вниз";
+        down.title = "Move down";
         down.disabled = saving || index === currentIds.length - 1;
         down.addEventListener("click", () => {
             moveArtwork(index, index + 1);
         });
 
         controls.append(up, down);
-        item.append(handle, position, title, controls);
+        item.append(handle, position, imageWrapper, title, controls);
 
         item.addEventListener("dragstart", event => {
             draggedId = id;
@@ -160,7 +169,7 @@ async function loadFeatured() {
     );
 
     if (!response.ok) {
-        throw new Error("Не удалось загрузить избранные картины.");
+        throw new Error("Failed to load featured artworks.");
     }
 
     artworks = await response.json();
@@ -171,7 +180,7 @@ async function loadFeatured() {
     renderList();
 
     if (artworks.length === 0) {
-        message.textContent = "Нет избранных картин для сортировки.";
+        message.textContent = "No featured artworks for sorting.";
     }
 }
 
@@ -183,7 +192,7 @@ async function saveOrder() {
 
     saving = true;
     renderList();
-    message.textContent = "Сохранение...";
+    message.textContent = "Saving...";
 
     try {
         const response = await fetch(
@@ -202,12 +211,12 @@ async function saveOrder() {
 
         if (!response.ok) {
             throw new Error(
-                `Ошибка сохранения: HTTP ${response.status}`
+                `Saving error: HTTP ${response.status}`
             );
         }
 
         savedIds = [...currentIds];
-        message.textContent = "Порядок сохранен.";
+        message.textContent = "Order saved.";
     } catch (error) {
         message.textContent = error.message;
     } finally {
@@ -222,7 +231,7 @@ saveButton.addEventListener("click", saveOrder);
 resetButton.addEventListener("click", () => {
     currentIds = [...savedIds];
     renderList();
-    message.textContent = "Изменения отменены.";
+    message.textContent = "Changes canceled.";
 });
 
 

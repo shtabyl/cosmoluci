@@ -819,6 +819,8 @@ def get_featured_artworks():
     s.name AS surface,
     st.name AS status,
 
+    iv.file_path AS thumbnail,
+
     COALESCE(
         ARRAY_AGG(DISTINCT g.name ORDER BY g.name)
         FILTER (WHERE g.name IS NOT NULL),
@@ -842,6 +844,14 @@ def get_featured_artworks():
     LEFT JOIN genres g
         ON g.id = pg.genre_id
 
+    LEFT JOIN painting_images pi 
+        ON pi.painting_id = p.id
+        AND pi.image_type = 'main'
+    LEFT JOIN image_variants iv 
+        ON iv.image_id = pi.id 
+        AND (iv.height = 400 OR iv.width = 400)
+        AND iv.format = 'webp'
+
     WHERE p.is_published = TRUE
         AND p.is_featured = TRUE
         AND EXISTS (
@@ -864,7 +874,8 @@ def get_featured_artworks():
         m.name,
         s.name,
         st.name,
-        p.featured_order
+        p.featured_order,
+        iv.file_path
 
     ORDER BY
         p.featured_order ASC NULLS LAST,
@@ -891,7 +902,8 @@ def get_featured_artworks():
             "medium": row[10],
             "surface": row[11],
             "status": row[12],
-            "genres": row[13],
+            "thumbnail": row[13],
+            "genres": row[14],
             "images": get_artwork_images(row[0])
         }
         for row in rows
