@@ -80,15 +80,17 @@ function renderList() {
         const up = document.createElement("button");
         up.type = "button";
         up.textContent = "↑";
+        up.classList.add("button", "button-drag");
         up.title = "Переместить вверх";
         up.disabled = saving || index === 0;
         up.addEventListener("click", () => {
             moveArtwork(index, index - 1);
         });
-
+        
         const down = document.createElement("button");
         down.type = "button";
         down.textContent = "↓";
+        down.classList.add("button", "button-drag");
         down.title = "Переместить вниз";
         down.disabled = saving || index === currentIds.length - 1;
         down.addEventListener("click", () => {
