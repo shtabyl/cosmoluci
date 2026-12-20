@@ -337,7 +337,7 @@ def get_admin_featured_artworks():
 
 @router.put(
     "/admin/featured-artworks",
-    dependencies=[Depends(require_csrf)]
+    dependencies=[Depends(get_current_admin)]
 )
 def update_admin_featured_artworks_order(
     data: FeaturedOrderUpdate
