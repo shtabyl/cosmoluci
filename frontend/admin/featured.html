@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="apple-touch-icon" sizes="180x180" href="../assets/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon/favicon-16x16.png">
+    <link rel="manifest" href="../assets/favicon/site.webmanifest">
+
+    <link rel="stylesheet" href="styles/admin.css">
+    <link rel="stylesheet" href="styles/featured.css">
+
+    <script type="module" src="scripts/auth.js" defer></script>
+    <script type="module" src="scripts/featured.js" defer></script>
+
+    <title>Admin - Main page order</title>
+</head>
+
+<body>
+    <header class="container">
+        <nav class="admin-nav">
+            <a id="create-artwork" class="admin-nav__item" href="artwork.html">
+                <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="1" y="1" width="34" height="34" rx="7" stroke="#9E7B36" stroke-width="2"/>
+                <path d="M18 9V27M8.5 17.6087H27.5" stroke="#9E7B36" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </a>
+
+            <a class="admin-nav__item" href="index.html">
+                Artworks
+            </a>
+
+            <a class="admin-nav__item" href="featured.html">
+                Order
+            </a>
+
+            <a class="admin-nav__item" href="reference-data.html">
+                Ref
+            </a>
+
+            <button id="logout-button" type="button" class="admin-nav__item button button_logout">
+                Log out
+            </button>
+
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1>Main page paintings order</h1>
+
+        <p>
+            Drag paintings to change the order.
+            Order will be changed after saving.
+        </p>
+
+        <div class="featured-actions">
+            <button id="save-order"
+                    class="button"
+                    type="button"
+                    disabled>
+                Save order
+            </button>
+
+            <button id="reset-order"
+                    class="button"
+                    type="button"
+                    disabled>
+                Reset
+            </button>
+        </div>
+
+        <p id="featured-message" role="status"></p>
+
+        <ol id="featured-list" class="featured-list"></ol>
+    </main>
+
+</body>
+</html>
